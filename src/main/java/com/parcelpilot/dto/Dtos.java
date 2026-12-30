@@ -12,12 +12,16 @@ public final class Dtos {
                          @NotBlank String address, @NotBlank @Pattern(regexp = "\\d{6}") String pincode) {}
 
     public record BookParcel(@NotNull @Valid Person sender, @NotNull @Valid Person receiver,
-                             @NotNull Long facilityId, @NotNull Long employeeId) {}
+                             @NotNull Long facilityId) {}
+    public record UpdateStatus(@NotNull ParcelStatus status, @NotNull Long facilityId) {}
+    public record Deliver(@NotBlank String otp) {}
 
-    public record UpdateStatus(@NotNull ParcelStatus status, @NotNull Long facilityId,
-                               @NotNull Long employeeId) {}
-
-    public record Deliver(@NotNull Long employeeId, @NotBlank String otp) {}
+    public record Login(@NotBlank String empNo, @NotBlank String password) {}
+    public record Token(String token, Role role) {}
+    public record CreateRider(@NotBlank String empNo, @NotBlank String name,
+                              @NotBlank @Size(min = 8, max = 72) String password,
+                              @NotBlank @Email String email, @NotBlank String phone,
+                              @NotNull Long facilityId) {}
 
     public record ParcelView(String trackingNo, ParcelStatus status, String currentFacility, Instant createdAt) {
         public static ParcelView of(Parcel p) {
@@ -45,11 +49,6 @@ public final class Dtos {
             return new FacilityView(f.getId(), f.getFacilityNo(), f.getFacilityType(), f.getName());
         }
     }
-
-    public record CreateEmployee(@NotBlank String empNo, @NotBlank String name,
-                                 @NotBlank @Size(min = 8, max = 72) String password,
-                                 @NotBlank @Email String email, @NotBlank String phone,
-                                 @NotNull Role role, @NotNull Long facilityId) {}
 
     public record EmployeeView(Long id, String empNo, String name, Role role) {
         public static EmployeeView of(Employee e) {
