@@ -35,6 +35,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**", "/api/facilities/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/parcels").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/parcels/*/deliver").hasRole("RIDER")
+                        .requestMatchers(HttpMethod.GET, "/api/parcels/*/events").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)))
                 .build();
