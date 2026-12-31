@@ -32,7 +32,7 @@ public class ParcelService {
     private final EmployeeRepository employees;
     private final PasswordEncoder encoder;
 
-    public ParcelView book(BookParcel r) {
+    public ParcelView book(BookParcel r, Long employeeId) {
         Parcel p = new Parcel();
         p.setTrackingNo("PP" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase());
         var s = r.sender();
@@ -47,11 +47,11 @@ public class ParcelService {
         p.setReceiverPincode(to.pincode());
         p.setCurrentFacility(facility(r.facilityId()));
         parcels.save(p);
-        record(p, employee(r.employeeId()));
+        record(p, employee(employeeId));               // changed
         return ParcelView.of(p);
     }
 
-    public ParcelView updateStatus(String trackingNo, UpdateStatus r) {
+    public ParcelView updateStatus(String trackingNo, UpdateStatus r, Long employeeId) {
         Parcel p = parcel(trackingNo);
         if (!NEXT.getOrDefault(p.getCurrentStatus(), Set.of()).contains(r.status()))
             throw new ResponseStatusException(CONFLICT, p.getCurrentStatus() + " cannot become " + r.status());
@@ -60,16 +60,15 @@ public class ParcelService {
         if (r.status() == OUT_FOR_DELIVERY) {
             String otp = "%06d".formatted(RANDOM.nextInt(1_000_000));
             p.setDeliveryOtpHash(encoder.encode(otp));
-            // TODO: send by SMS. Logged for local testing only.
             log.info("OTP for {}: {}", trackingNo, otp);
         }
-        record(p, employee(r.employeeId()));
+        record(p, employee(employeeId));               // changed
         return ParcelView.of(p);
     }
 
-    public ParcelView deliver(String trackingNo, Deliver r) {
+    public ParcelView deliver(String trackingNo, Deliver r, Long employeeId) {
         Parcel p = parcel(trackingNo);
-        Employee rider = employee(r.employeeId());
+        Employee rider = employee(employeeId);         // changed
         if (rider.getRole() != Role.RIDER)
             throw new ResponseStatusException(FORBIDDEN, "Only a rider can deliver");
         if (p.getCurrentStatus() != OUT_FOR_DELIVERY)
