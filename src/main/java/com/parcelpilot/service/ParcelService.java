@@ -53,6 +53,8 @@ public class ParcelService {
 
     public ParcelView updateStatus(String trackingNo, UpdateStatus r, Long employeeId) {
         Parcel p = parcel(trackingNo);
+        Employee employee = employee(employeeId);
+        checkFacility(p, employee);
         if (!NEXT.getOrDefault(p.getCurrentStatus(), Set.of()).contains(r.status()))
             throw new ResponseStatusException(CONFLICT, p.getCurrentStatus() + " cannot become " + r.status());
         p.setCurrentStatus(r.status());
@@ -62,7 +64,7 @@ public class ParcelService {
             p.setDeliveryOtpHash(encoder.encode(otp));
             log.info("OTP for {}: {}", trackingNo, otp);
         }
-        record(p, employee(employeeId));               // changed
+        record(p, employee);               // changed
         return ParcelView.of(p);
     }
 
@@ -71,6 +73,7 @@ public class ParcelService {
         Employee rider = employee(employeeId);         // changed
         if (rider.getRole() != Role.RIDER)
             throw new ResponseStatusException(FORBIDDEN, "Only a rider can deliver");
+        checkFacility(p, rider);
         if (p.getCurrentStatus() != OUT_FOR_DELIVERY)
             throw new ResponseStatusException(CONFLICT, "Parcel is not out for delivery");
         if (!encoder.matches(r.otp(), p.getDeliveryOtpHash()))
@@ -110,5 +113,13 @@ public class ParcelService {
     private Employee employee(Long id) {
         return employees.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Employee not found"));
+    }
+
+    private void checkFacility(Parcel p, Employee e){
+        if(e.getRole() == Role.ADMIN) return;
+
+        if(e.getFacility() == null || !e.getFacility().getId().equals(p.getCurrentFacility().getId())){
+            throw new ResponseStatusException(FORBIDDEN, "Parcel is not at your facility");
+        }
     }
 }
